@@ -1,5 +1,5 @@
 import { useAuth } from '../context/AuthContext';
-import { Home, Calendar, ClipboardList, Bell, GraduationCap, Users, School, LogOut, X, BookOpen, CalendarDays } from 'lucide-react';
+import { Home, Calendar, ClipboardList, Bell, GraduationCap, Users, School, LogOut, X, BookOpen, CalendarDays, MapPin } from 'lucide-react';
 
 const navConfig = {
   student: [
@@ -80,6 +80,35 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
                 Sanjeev Memorial<br />Center School
               </div>
             </div>
+
+            <a
+              href="https://www.google.com/maps/place/Sanjeev+memorial+central+school+and+science+coaching+centre/@24.7574227,84.3629553,18.32z/data=!4m6!3m5!1s0x398cfd861444f0d9:0x27c87a833786a2df!8m2!3d24.757687!4d84.3638249!16s%2Fg%2F11k45nf4kf?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: 'var(--clr-text-muted, #9ca3af)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                transition: 'transform 0.2s, color 0.2s',
+                padding: '6px',
+                borderRadius: '6px',
+                flexShrink: 0
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.15)';
+                e.currentTarget.style.color = 'var(--clr-text-primary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)';
+                e.currentTarget.style.color = 'var(--clr-text-muted, #9ca3af)';
+              }}
+              title="View School Location on Map"
+            >
+              <MapPin size={22} strokeWidth={2} />
+            </a>
+
             {/* Close button — only visible on mobile */}
             <button
               className="sidebar-close-btn"
