@@ -8,6 +8,7 @@ const Class = require("../models/class");
 const Attendance = require("../models/attendance");
 const bcrypt = require("bcrypt");
 const { validateMarks, validateMarksUpdate, validateContactNumber } = require("../utils/validate");
+const ContactInfo = require("../models/contactInfo");
 
 const adminRouter = express.Router();
 
@@ -415,6 +416,38 @@ adminRouter.delete("/notice/:id", authUser, authorizeRoles("admin"), asyncHandle
     if (!notice) return res.status(404).json({ message: "Notice not found" });
     await notice.deleteOne();
     res.status(200).json({ message: "Notice deleted successfully" });
+}));
+
+// ================= CONTACT INFO =================
+adminRouter.get("/contact-info", authUser, asyncHandler(async (req, res) => {
+    let contactInfo = await ContactInfo.findOne();
+    if (!contactInfo) {
+        contactInfo = {
+            contactNumber: process.env.ADMIN_CONTACT || "9999999999",
+            email: process.env.ADMIN_EMAIL || "ankur@gmail.com"
+        };
+    }
+    res.status(200).json({ message: "Contact info retrieved successfully", contactInfo });
+}));
+
+adminRouter.put("/contact-info", authUser, authorizeRoles("admin"), asyncHandler(async (req, res) => {
+    const { contactNumber, email } = req.body;
+    if (!contactNumber || !email) {
+        return res.status(400).json({ message: "Contact number and email are required" });
+    }
+    if (!/^[0-9]{10}$/.test(contactNumber)) {
+        return res.status(400).json({ message: "Contact number must be exactly 10 digits" });
+    }
+    let contactInfo = await ContactInfo.findOne();
+    if (contactInfo) {
+        contactInfo.contactNumber = contactNumber;
+        contactInfo.email = email;
+        await contactInfo.save();
+    } else {
+        contactInfo = new ContactInfo({ contactNumber, email });
+        await contactInfo.save();
+    }
+    res.status(200).json({ message: "Contact info updated successfully", contactInfo });
 }));
 
 module.exports = adminRouter;

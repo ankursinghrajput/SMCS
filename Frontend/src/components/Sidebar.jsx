@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Home, Calendar, ClipboardList, Bell, GraduationCap, Users, School, LogOut, X, BookOpen, CalendarDays, MapPin } from 'lucide-react';
+import { Home, Calendar, ClipboardList, Bell, GraduationCap, Users, School, LogOut, X, BookOpen, CalendarDays, MapPin, Phone } from 'lucide-react';
+import { apiFetch } from '../lib/api';
 
 const navConfig = {
   student: [
@@ -40,6 +42,14 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
   const { user, logout } = useAuth();
   const navItems = navConfig[user?.role] || navConfig.student;
 
+  const [showContactModal, setShowContactModal] = useState(false);
+  const [contactNum, setContactNum] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [isLoadingContact, setIsLoadingContact] = useState(false);
+  const [isSavingContact, setIsSavingContact] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const [contactSuccess, setContactSuccess] = useState('');
+
   const initials = user?.name
     ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
@@ -47,6 +57,58 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
   const handleNavClick = (id) => {
     setActivePage(id);
     if (onClose) onClose(); // close drawer on mobile after navigation
+  };
+
+  const handleOpenContactModal = async () => {
+    setShowContactModal(true);
+    setIsLoadingContact(true);
+    setContactError('');
+    setContactSuccess('');
+    try {
+      const res = await apiFetch('/api/admin/contact-info');
+      const data = await res.json();
+      if (res.ok && data.contactInfo) {
+        setContactNum(data.contactInfo.contactNumber || '');
+        setContactEmail(data.contactInfo.email || '');
+      } else {
+        setContactError(data.message || 'Failed to load contact info');
+      }
+    } catch (err) {
+      setContactError('Network error loading contact info');
+    } finally {
+      setIsLoadingContact(false);
+    }
+  };
+
+  const handleSaveContact = async (e) => {
+    e.preventDefault();
+    if (!/^[0-9]{10}$/.test(contactNum)) {
+      setContactError('Contact number must be exactly 10 digits');
+      return;
+    }
+    setIsSavingContact(true);
+    setContactError('');
+    setContactSuccess('');
+    try {
+      const res = await apiFetch('/api/admin/contact-info', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contactNumber: contactNum, email: contactEmail }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setContactSuccess('Contact details updated successfully!');
+        setTimeout(() => {
+          setShowContactModal(false);
+        }, 1500);
+      } else {
+        setContactError(data.message || 'Failed to save contact info');
+      }
+    } catch (err) {
+      setContactError('Network error saving contact info');
+    } finally {
+      setIsSavingContact(false);
+    }
   };
 
   return (
@@ -106,8 +168,39 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
               }}
               title="View School Location on Map"
             >
-              <MapPin size={22} strokeWidth={2} />
+              <MapPin size={18} strokeWidth={2} />
             </a>
+
+            {user?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={handleOpenContactModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--clr-text-muted, #9ca3af)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s, color 0.2s',
+                  padding: '6px',
+                  borderRadius: '6px',
+                  flexShrink: 0
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'scale(1.15)';
+                  e.currentTarget.style.color = 'var(--clr-text-primary)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'scale(1)';
+                  e.currentTarget.style.color = 'var(--clr-text-muted, #9ca3af)';
+                }}
+                title="Update School Contact Details"
+              >
+                <Phone size={18} strokeWidth={2} />
+              </button>
+            )}
 
             {/* Close button — only visible on mobile */}
             <button
@@ -165,6 +258,89 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
           </div>
         </div>
       </aside>
+
+      {showContactModal && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowContactModal(false)}
+          style={{ zIndex: 9999 }}
+        >
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Update Contact Details</h2>
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setShowContactModal(false)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {isLoadingContact ? (
+              <div style={{ display: 'flex', justifyContent: 'center', padding: '30px' }}>
+                <span style={{ color: 'var(--clr-text-secondary)' }}>Loading details...</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveContact}>
+                {contactError && (
+                  <div style={{ color: '#ef4444', backgroundColor: '#fee2e2', padding: '10px', borderRadius: '6px', marginBottom: '14px', fontSize: '0.875rem' }}>
+                    {contactError}
+                  </div>
+                )}
+                {contactSuccess && (
+                  <div style={{ color: '#10b981', backgroundColor: '#ecfdf5', padding: '10px', borderRadius: '6px', marginBottom: '14px', fontSize: '0.875rem' }}>
+                    {contactSuccess}
+                  </div>
+                )}
+                <div className="form-group">
+                  <label className="form-label" htmlFor="school-contact-num">Contact Number *</label>
+                  <input
+                    id="school-contact-num"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. 9876543210"
+                    required
+                    value={contactNum}
+                    onChange={e => setContactNum(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="school-contact-email">Email Address *</label>
+                  <input
+                    id="school-contact-email"
+                    type="email"
+                    className="form-input"
+                    placeholder="e.g. contact@smcs.edu"
+                    required
+                    value={contactEmail}
+                    onChange={e => setContactEmail(e.target.value)}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setShowContactModal(false)}
+                    disabled={isSavingContact}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={isSavingContact}
+                  >
+                    {isSavingContact ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
