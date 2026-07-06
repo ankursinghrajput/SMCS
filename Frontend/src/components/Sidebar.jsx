@@ -143,6 +143,35 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
               </div>
             </div>
 
+            <button
+              type="button"
+              onClick={handleOpenContactModal}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--clr-text-muted, #9ca3af)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                transition: 'transform 0.2s, color 0.2s',
+                padding: '6px',
+                borderRadius: '6px',
+                flexShrink: 0
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.15)';
+                e.currentTarget.style.color = 'var(--clr-text-primary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)';
+                e.currentTarget.style.color = 'var(--clr-text-muted, #9ca3af)';
+              }}
+              title={user?.role === 'admin' ? 'Update School Contact Details' : 'View School Contact Details'}
+            >
+              <Phone size={18} strokeWidth={2} />
+            </button>
+
             <a
               href="https://www.google.com/maps/place/Sanjeev+memorial+central+school+and+science+coaching+centre/@24.7574227,84.3629553,18.32z/data=!4m6!3m5!1s0x398cfd861444f0d9:0x27c87a833786a2df!8m2!3d24.757687!4d84.3638249!16s%2Fg%2F11k45nf4kf?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D"
               target="_blank"
@@ -170,37 +199,6 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
             >
               <MapPin size={18} strokeWidth={2} />
             </a>
-
-            {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={handleOpenContactModal}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--clr-text-muted, #9ca3af)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'transform 0.2s, color 0.2s',
-                  padding: '6px',
-                  borderRadius: '6px',
-                  flexShrink: 0
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'scale(1.15)';
-                  e.currentTarget.style.color = 'var(--clr-text-primary)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'scale(1)';
-                  e.currentTarget.style.color = 'var(--clr-text-muted, #9ca3af)';
-                }}
-                title="Update School Contact Details"
-              >
-                <Phone size={18} strokeWidth={2} />
-              </button>
-            )}
 
             {/* Close button — only visible on mobile */}
             <button
@@ -269,7 +267,9 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
         >
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 className="modal-title">Update Contact Details</h2>
+              <h2 className="modal-title">
+                {user?.role === 'admin' ? 'Update Contact Details' : 'School Contact Details'}
+              </h2>
               <button
                 type="button"
                 className="btn-icon"
@@ -283,7 +283,8 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
               <div style={{ display: 'flex', justifyContent: 'center', padding: '30px' }}>
                 <span style={{ color: 'var(--clr-text-secondary)' }}>Loading details...</span>
               </div>
-            ) : (
+            ) : user?.role === 'admin' ? (
+              /* Admin — full editable form */
               <form onSubmit={handleSaveContact}>
                 {contactError && (
                   <div style={{ color: '#ef4444', backgroundColor: '#fee2e2', padding: '10px', borderRadius: '6px', marginBottom: '14px', fontSize: '0.875rem' }}>
@@ -337,6 +338,45 @@ export default function Sidebar({ activePage, setActivePage, isOpen, onClose }) 
                   </button>
                 </div>
               </form>
+            ) : (
+              /* Student / Faculty — read-only view */
+              <div>
+                {contactError && (
+                  <div style={{ color: '#ef4444', backgroundColor: '#fee2e2', padding: '10px', borderRadius: '6px', marginBottom: '14px', fontSize: '0.875rem' }}>
+                    {contactError}
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '4px 0 8px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--clr-text-muted)', marginBottom: '6px' }}>
+                      Contact Number
+                    </div>
+                    <div style={{ fontSize: '1rem', color: 'var(--clr-text-primary)', fontWeight: 500 }}>
+                      {contactNum || <span style={{ color: 'var(--clr-text-muted)', fontStyle: 'italic' }}>Not available</span>}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--clr-text-muted)', marginBottom: '6px' }}>
+                      Email Address
+                    </div>
+                    <div style={{ fontSize: '1rem', color: 'var(--clr-text-primary)', fontWeight: 500 }}>
+                      {contactEmail
+                        ? <a href={`mailto:${contactEmail}`} style={{ color: 'var(--clr-primary)', textDecoration: 'none' }}>{contactEmail}</a>
+                        : <span style={{ color: 'var(--clr-text-muted)', fontStyle: 'italic' }}>Not available</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setShowContactModal(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>
