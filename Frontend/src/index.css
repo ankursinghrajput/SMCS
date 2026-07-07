@@ -1484,3 +1484,214 @@ img {
   }
 }
 
+/* =========================================================
+   Dashboard Banner – Time-Based Animated Background
+   ========================================================= */
+
+/* Orb float animations */
+@keyframes orbFloat1 {
+  0%   { transform: translate(0,   0)   scale(1); }
+  33%  { transform: translate(18px, -22px) scale(1.08); }
+  66%  { transform: translate(-12px, 14px) scale(0.94); }
+  100% { transform: translate(0,   0)   scale(1); }
+}
+@keyframes orbFloat2 {
+  0%   { transform: translate(0,  0)   scale(1); }
+  40%  { transform: translate(-20px, 16px) scale(1.1); }
+  70%  { transform: translate(14px, -10px) scale(0.92); }
+  100% { transform: translate(0,  0)   scale(1); }
+}
+@keyframes orbFloat3 {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(10px, 20px) scale(1.12); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* Shimmer sweep */
+@keyframes bannerShimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* Particles twinkle */
+@keyframes particleTwinkle {
+  0%, 100% { opacity: 0.12; transform: scale(1); }
+  50%       { opacity: 0.45; transform: scale(1.4); }
+}
+
+/* Greeting text slide-in */
+@keyframes greetingSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Banner container */
+.dashboard-banner-animated {
+  position: relative;
+  border-radius: var(--radius-xl);
+  padding: 32px 36px;
+  margin-bottom: 28px;
+  color: white;
+  overflow: hidden;
+  transition: background 1.8s ease;
+  /* GPU composite layer */
+  will-change: background;
+}
+
+/* Gradient overlay shimmer */
+.dashboard-banner-animated::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255,255,255,0.10) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: bannerShimmer 6s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Orb base */
+.banner-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(1px);
+}
+.banner-orb-1 {
+  width: 220px; height: 220px;
+  top: -70px; right: -60px;
+  background: rgba(255,255,255,0.07);
+  animation: orbFloat1 9s ease-in-out infinite;
+}
+.banner-orb-2 {
+  width: 160px; height: 160px;
+  bottom: -50px; left: 30%;
+  background: rgba(255,255,255,0.05);
+  animation: orbFloat2 12s ease-in-out infinite;
+}
+.banner-orb-3 {
+  width: 100px; height: 100px;
+  top: 10px; left: 20%;
+  background: rgba(255,255,255,0.04);
+  animation: orbFloat3 7s ease-in-out infinite;
+}
+.banner-orb-4 {
+  width: 60px; height: 60px;
+  bottom: 10px; right: 15%;
+  background: rgba(255,255,255,0.06);
+  animation: orbFloat1 10s ease-in-out infinite reverse;
+}
+
+/* Particle dots */
+.banner-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.banner-particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.6);
+  animation: particleTwinkle var(--dur, 3s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Content sits above orbs/shimmer */
+.banner-content {
+  position: relative;
+  z-index: 2;
+  animation: greetingSlideIn 0.55s ease both;
+}
+
+/* Greeting text */
+.banner-greeting-label {
+  font-size: 0.88rem;
+  opacity: 0.82;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.01em;
+}
+
+.banner-greeting-emoji {
+  font-size: 1.2rem;
+  display: inline-block;
+  animation: orbFloat3 4s ease-in-out infinite;
+}
+
+.banner-name {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+.banner-subtext {
+  opacity: 0.78;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Time-period chip */
+.banner-time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 4px 12px;
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+/* ── Night Stars ──────────────────────────────────────────── */
+@keyframes starTwinkle {
+  0%   { opacity: 0.08; transform: scale(0.7);  text-shadow: none; }
+  25%  { opacity: 0.85; transform: scale(1.15); text-shadow: 0 0 6px #fff, 0 0 12px #c7d2fe; }
+  50%  { opacity: 0.20; transform: scale(0.85); text-shadow: none; }
+  75%  { opacity: 0.95; transform: scale(1.25); text-shadow: 0 0 8px #fff, 0 0 18px #a5b4fc; }
+  100% { opacity: 0.08; transform: scale(0.7);  text-shadow: none; }
+}
+
+@keyframes starDrift {
+  0%   { transform: translateY(0px) rotate(0deg); }
+  50%  { transform: translateY(-4px) rotate(12deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+/* Star layer container */
+.banner-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Individual star */
+.banner-star {
+  position: absolute;
+  font-style: normal;
+  line-height: 1;
+  animation:
+    starTwinkle var(--twinkle-dur, 2.5s) ease-in-out infinite,
+    starDrift   var(--drift-dur,   6s)   ease-in-out infinite;
+  animation-delay: var(--delay, 0s), var(--drift-delay, 0s);
+  font-size: var(--size, 10px);
+  color: var(--color, #e0e7ff);
+  will-change: opacity, transform;
+}
+

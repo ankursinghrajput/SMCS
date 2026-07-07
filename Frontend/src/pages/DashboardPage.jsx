@@ -1,10 +1,180 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import {
   Calendar, BookOpen, AlertTriangle, GraduationCap, Users, School, Megaphone,
-  ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, PartyPopper, CalendarDays
+  ChevronLeft, ChevronRight, Plus, Pencil, Trash2, X, PartyPopper, CalendarDays,
+  Sun, Sunrise, Sunset, Moon
 } from 'lucide-react';
+
+// ─── Time-based greeting config ──────────────────────────────────────────────
+const TIME_THEMES = {
+  morning: {
+    label: 'Morning',
+    emoji: '🌅',
+    Icon: Sunrise,
+    // warm golden-sky gradient
+    gradient: 'linear-gradient(135deg, #f97316 0%, #fbbf24 40%, #1a7fce 100%)',
+    particles: [
+      { top: '18%', left: '10%', dur: '3.2s', delay: '0s' },
+      { top: '70%', left: '55%', dur: '4.1s', delay: '0.6s' },
+      { top: '30%', left: '80%', dur: '2.8s', delay: '1.1s' },
+      { top: '80%', left: '20%', dur: '5s',   delay: '0.3s' },
+      { top: '50%', left: '40%', dur: '3.6s', delay: '1.8s' },
+      { top: '10%', left: '65%', dur: '4.4s', delay: '0.9s' },
+    ],
+  },
+  afternoon: {
+    label: 'Afternoon',
+    emoji: '☀️',
+    Icon: Sun,
+    // vivid sky-blue to teal
+    gradient: 'linear-gradient(135deg, #0ea5e9 0%, #06b6d4 45%, #10b981 100%)',
+    particles: [
+      { top: '15%', left: '75%', dur: '2.9s', delay: '0s' },
+      { top: '60%', left: '15%', dur: '3.7s', delay: '0.5s' },
+      { top: '40%', left: '50%', dur: '4.2s', delay: '1.3s' },
+      { top: '80%', left: '85%', dur: '3s',   delay: '0.8s' },
+      { top: '25%', left: '35%', dur: '5.2s', delay: '2s'   },
+      { top: '70%', left: '60%', dur: '3.5s', delay: '1.6s' },
+    ],
+  },
+  evening: {
+    label: 'Evening',
+    emoji: '🌆',
+    Icon: Sunset,
+    // rich dusk purple-pink
+    gradient: 'linear-gradient(135deg, #7c3aed 0%, #db2777 45%, #f97316 100%)',
+    particles: [
+      { top: '20%', left: '60%', dur: '3.8s', delay: '0.2s' },
+      { top: '65%', left: '25%', dur: '4.6s', delay: '1s'   },
+      { top: '45%', left: '80%', dur: '3s',   delay: '0.7s' },
+      { top: '75%', left: '50%', dur: '5.1s', delay: '1.4s' },
+      { top: '10%', left: '20%', dur: '2.7s', delay: '0s'   },
+      { top: '55%', left: '70%', dur: '4s',   delay: '2.2s' },
+    ],
+  },
+  night: {
+    label: 'Night',
+    emoji: '🌙',
+    Icon: Moon,
+    // deep navy-indigo
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%)',
+    particles: [
+      { top: '12%', left: '30%', dur: '4.5s', delay: '0s'   },
+      { top: '50%', left: '70%', dur: '6s',   delay: '1.2s' },
+      { top: '80%', left: '10%', dur: '3.3s', delay: '0.5s' },
+      { top: '35%', left: '90%', dur: '5.7s', delay: '2s'   },
+      { top: '65%', left: '40%', dur: '4s',   delay: '1.6s' },
+      { top: '20%', left: '55%', dur: '3.8s', delay: '0.9s' },
+      { top: '90%', left: '75%', dur: '5s',   delay: '2.5s' },
+      { top: '5%',  left: '85%', dur: '4.2s', delay: '0.3s' },
+    ],
+    // ★ Star field — only rendered at night
+    stars: [
+      { ch: '★', top: '7%',  left: '8%',  size: '13px', color: '#fef9c3', twinkle: '6.5s', tDelay: '0s',   drift: '10s', dDelay: '0s'   },
+      { ch: '✦', top: '12%', left: '55%', size: '9px',  color: '#c7d2fe', twinkle: '8.0s', tDelay: '1.5s', drift: '13s', dDelay: '2s'   },
+      { ch: '★', top: '20%', left: '82%', size: '11px', color: '#fef3c7', twinkle: '7.2s', tDelay: '3.0s', drift: '11s', dDelay: '1s'   },
+      { ch: '✦', top: '42%', left: '18%', size: '8px',  color: '#a5b4fc', twinkle: '9.0s', tDelay: '2.0s', drift: '15s', dDelay: '3s'   },
+      { ch: '★', top: '55%', left: '72%', size: '12px', color: '#fef9c3', twinkle: '5.8s', tDelay: '4.0s', drift: '9s',  dDelay: '1.5s' },
+      { ch: '✦', top: '75%', left: '40%', size: '7px',  color: '#ddd6fe', twinkle: '8.5s', tDelay: '1.0s', drift: '14s', dDelay: '4s'   },
+      { ch: '★', top: '85%', left: '90%', size: '10px', color: '#e0e7ff', twinkle: '7.8s', tDelay: '2.5s', drift: '12s', dDelay: '2s'   },
+    ],
+  },
+};
+
+function useGreeting() {
+  const now = useMemo(() => new Date(), []);
+  const hour = now.getHours();
+  let period;
+  if (hour >= 5 && hour < 12)      period = 'morning';
+  else if (hour >= 12 && hour < 17) period = 'afternoon';
+  else if (hour >= 17 && hour < 21) period = 'evening';
+  else                               period = 'night';
+
+  const theme = TIME_THEMES[period];
+  const greetingMap = {
+    morning:   'Good Morning',
+    afternoon: 'Good Afternoon',
+    evening:   'Good Evening',
+    night:     'Good Night',
+  };
+  return { greeting: greetingMap[period], theme, period };
+}
+
+// ─── Animated Banner ──────────────────────────────────────────────────────────
+function AnimatedBanner({ name, role, subtext }) {
+  const { greeting, theme, period } = useGreeting();
+  const { Icon, emoji, label, gradient, particles, stars } = theme;
+
+  // Role label mapping
+  const roleLabel = role === 'admin' ? 'Administrator' : role === 'faculty' ? 'Faculty' : 'Student';
+
+  return (
+    <div
+      className="dashboard-banner-animated"
+      style={{ background: gradient }}
+      aria-label={`${greeting}, ${name}`}
+    >
+      {/* Floating orbs */}
+      <div className="banner-orb banner-orb-1" />
+      <div className="banner-orb banner-orb-2" />
+      <div className="banner-orb banner-orb-3" />
+      <div className="banner-orb banner-orb-4" />
+
+      {/* Night-only star field */}
+      {period === 'night' && stars && (
+        <div className="banner-stars" aria-hidden="true">
+          {stars.map((s, i) => (
+            <span
+              key={i}
+              className="banner-star"
+              style={{
+                top: s.top, left: s.left,
+                '--size': s.size,
+                '--color': s.color,
+                '--twinkle-dur': s.twinkle,
+                '--delay': s.tDelay,
+                '--drift-dur': s.drift,
+                '--drift-delay': s.dDelay,
+              }}
+            >
+              {s.ch}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Twinkling particles */}
+      <div className="banner-particles" aria-hidden="true">
+        {particles.map((p, i) => (
+          <div
+            key={i}
+            className="banner-particle"
+            style={{
+              top: p.top, left: p.left,
+              '--dur': p.dur, '--delay': p.delay,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Content */}
+      <div className="banner-content">
+        <p className="banner-greeting-label">
+          <span className="banner-greeting-emoji" aria-hidden="true">{emoji}</span>
+          {greeting},
+        </p>
+        <h2 className="banner-name">{name}</h2>
+        <p className="banner-subtext">{subtext}</p>
+        <div className="banner-time-chip">
+          <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
+          {label} · {roleLabel}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ─── Circular Progress ────────────────────────────────────────────────────────
 function CircularProgress({ percentage, size = 80, color = 'var(--clr-primary)' }) {
@@ -503,22 +673,15 @@ function StudentDashboard({ user }) {
 
   return (
     <div className="fade-in-up">
-      <div className="dashboard-banner-wrap" style={{
-        background: 'linear-gradient(135deg, var(--clr-primary), #155fa0)',
-        borderRadius: 'var(--radius-xl)', padding: '28px 32px',
-        marginBottom: '28px', color: 'white', position: 'relative', overflow: 'hidden'
-      }}>
-        <div style={{ position: 'absolute', top: -40, right: -40, width: 180, height: 180, background: 'rgba(255,255,255,0.06)', borderRadius: '50%' }} />
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <p style={{ fontSize: '0.85rem', opacity: 0.8, marginBottom: '4px' }}>Good Morning,</p>
-          <h2 className="dashboard-banner-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', fontWeight: 800, marginBottom: '8px' }}>
-            {user?.name}
-          </h2>
-          <p style={{ opacity: 0.75, fontSize: '0.88rem' }}>
-            You have <strong style={{ color: '#fbbf24' }}>{attendanceWarnings.length} subject{attendanceWarnings.length !== 1 ? 's' : ''}</strong> with low attendance. Stay on track!
-          </p>
-        </div>
-      </div>
+      <AnimatedBanner
+        name={user?.name}
+        role="student"
+        subtext={
+          attendanceWarnings.length > 0
+            ? <>You have <strong style={{ color: '#fbbf24' }}>{attendanceWarnings.length} subject{attendanceWarnings.length !== 1 ? 's' : ''}</strong> with low attendance. Stay on track!</>
+            : 'Your attendance looks great — keep it up! 🎉'
+        }
+      />
 
       <div className="stats-grid">
         {[
@@ -663,20 +826,11 @@ function AdminDashboard({ user }) {
   return (
     <div className="fade-in-up">
       {/* Banner */}
-      <div className="dashboard-banner-wrap" style={{
-        background: 'linear-gradient(135deg, #155fa0, #8b5cf6)',
-        borderRadius: 'var(--radius-xl)', padding: '28px 32px',
-        marginBottom: '28px', color: 'white', position: 'relative', overflow: 'hidden'
-      }}>
-        <div style={{ position: 'absolute', top: -40, right: -40, width: 200, height: 200, background: 'rgba(255,255,255,0.06)', borderRadius: '50%' }} />
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <p style={{ fontSize: '0.85rem', opacity: 0.8, marginBottom: '4px' }}>Welcome back,</p>
-          <h2 className="dashboard-banner-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', fontWeight: 800, marginBottom: '6px' }}>
-            {user?.name}
-          </h2>
-          <p style={{ opacity: 0.75, fontSize: '0.88rem' }}>Managing {totalStudents} students across {totalClasses} classes</p>
-        </div>
-      </div>
+      <AnimatedBanner
+        name={user?.name}
+        role={user?.role}
+        subtext={`Managing ${totalStudents} student${totalStudents !== 1 ? 's' : ''} across ${totalClasses} class${totalClasses !== 1 ? 'es' : ''}`}
+      />
 
       {/* Stats */}
       <div className="stats-grid">
