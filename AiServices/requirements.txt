@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+mistralai
+python-dotenv
+huggingface_hub
+langchain
+langchain-huggingface
