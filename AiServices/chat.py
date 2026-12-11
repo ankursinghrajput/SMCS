@@ -1,32 +1,26 @@
+
 import os
 from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
 
-from langchain_huggingface import (
-    HuggingFaceEndpoint,
-    ChatHuggingFace
-)
-
-# Load environment variables
+# Load environment variables from .env
 load_dotenv()
 
-# Get Hugging Face token
-hf_token = os.getenv("HUGGINGFACEHUB_API_TOKEN")
+# Get Google API key
+google_api_key = os.getenv("GOOGLE_API_KEY")
 
-if not hf_token:
-    raise ValueError("Hugging Face token not found in .env")
+if not google_api_key:
+    raise ValueError("Google API key not found in .env")
 
-# Connect to Hugging Face model
-llm = HuggingFaceEndpoint(
-    repo_id="Qwen/Qwen4-35B-A3B",
-    task="text-generation",
-    max_new_tokens=300,
+# Connect to Gemini model
+chat = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash-lite",
     temperature=0.7,
-    huggingfacehub_api_token=hf_token,
+    max_output_tokens=300,
+    google_api_key=google_api_key
 )
-# Convert LLM into a chat model
-chat = ChatHuggingFace(llm=llm)
 
-# Start terminal chatbot
+# Conversation history
 messages = [
     (
         "system",
@@ -35,7 +29,7 @@ messages = [
     )
 ]
 
-print("\n===== LangChain + Mistral Chat =====")
+print("\n===== LangChain + Gemini Chat =====")
 print("Type 'exit' to stop.\n")
 
 while True:

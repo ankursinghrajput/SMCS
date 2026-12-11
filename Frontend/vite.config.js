@@ -11,6 +11,11 @@ export default defineConfig({
         changeOrigin: true,
         // No rewrite needed — backend routes now have /api prefix
       },
+      '/ai': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai/, ''),
+      },
     },
   },
 })

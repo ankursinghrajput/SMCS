@@ -22,6 +22,7 @@ import HolidaysPage from './pages/HolidaysPage';
 // Layout
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
+import AiAssistant from './components/AiAssistant';
 
 function AppContent() {
   const { user, isLoading } = useAuth();
@@ -115,6 +116,7 @@ function AppContent() {
           {renderPage()}
         </main>
       </div>
+      <AiAssistant />
     </div>
   );
 }
