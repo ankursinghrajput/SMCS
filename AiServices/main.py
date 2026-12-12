@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from pydantic import Field
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv()
@@ -14,7 +15,7 @@ app = FastAPI(title="SMCS AI Assistant Service")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -28,7 +29,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str
-    history: List[ChatMessage] = []
+    history: List[ChatMessage] = Field(default_factory=list)
     user_role: Optional[str] = None
     user_name: Optional[str] = None
 
@@ -79,8 +80,12 @@ def chat_endpoint(payload: ChatRequest):
     try:
         chat = get_chat_model()
         response = chat.invoke(messages)
-        return {"reply": response.content}
+        return {"reply": response.text}
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        print("AI Error:", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate AI response"
+        )

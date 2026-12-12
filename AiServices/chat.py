@@ -1,4 +1,7 @@
 
+#For the terminal purpose only. This is not used in the project. 
+
+
 import os
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI

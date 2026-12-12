@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, MessageCircle, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-
-const AI_BASE_URL = import.meta.env.VITE_AI_URL || '/ai';
+import { apiFetch } from '../lib/api';
 
 const TIME_GRADIENTS = {
   morning: 'linear-gradient(135deg, #f97316 0%, #fbbf24 40%, #1a7fce 100%)',
@@ -74,20 +73,18 @@ export default function AiAssistant() {
     setIsSending(true);
 
     try {
-      const res = await fetch(`${AI_BASE_URL}/chat`, {
+      const res = await apiFetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: trimmed,
           history: historyForApi,
-          user_role: user?.role || null,
-          user_name: user?.name || null,
         }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.detail || 'Failed to get a response from AI Assistant.');
+        throw new Error(data.message || data.detail || 'Failed to get a response from AI Assistant.');
       }
 
       setMessages((prev) => [
