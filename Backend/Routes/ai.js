@@ -1,6 +1,7 @@
 const express = require("express");
 const asyncHandler = require("express-async-handler");
 const { authUser } = require("../middlewares/auth");
+const { buildPermittedAiContext } = require("../utils/aiContext");
 
 const aiRouter = express.Router();
 
@@ -14,6 +15,7 @@ aiRouter.post("/chat",authUser,asyncHandler(async (req, res) => {
       return res.status(400).json({ message: "Message cannot be empty" });
     }
     const aiUrl = `${getAiServiceUrl()}/chat`;
+    const permittedContext = await buildPermittedAiContext(req.user);
     let response;
     try {
       response = await fetch(aiUrl, {
@@ -24,6 +26,7 @@ aiRouter.post("/chat",authUser,asyncHandler(async (req, res) => {
           history: Array.isArray(history) ? history : [],
           user_role: req.user?.role || null,
           user_name: req.user?.name || null,
+          context: permittedContext,
         }),
         signal: AbortSignal.timeout(30000),
       });

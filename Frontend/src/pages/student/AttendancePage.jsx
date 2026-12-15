@@ -23,6 +23,12 @@ const STATUS_LABEL = {
   absent: 'Absent',
   excused: 'Excused',
 };
+const STATUS_SHORT = {
+  present: 'P',
+  late: 'L',
+  absent: 'A',
+  excused: 'E',
+};
 
 function getMonthGrid(year, month) {
   // Returns an array of {date, dayNum, currentMonth} for the calendar grid
@@ -48,21 +54,22 @@ function toDateKey(d) {
   return toLocalDateStr(d);
 }
 
-// ─── Mini Calendar with hover tooltip ────────────────────────────────────────
+// ─── 1-Year Calendar with status indicators & hover/click details ────────────
 function AttendanceCalendar({ calendarMap }) {
   const today = new Date();
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-  // Build list of months to show (last 6)
+  // Build list of months to show (last 12 months / 1 year)
   const months = [];
-  for (let i = 5; i >= 0; i--) {
+  for (let i = 11; i >= 0; i--) {
     const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
     months.push({ year: d.getFullYear(), month: d.getMonth() });
   }
 
   const [viewMonth, setViewMonth] = useState(months.length - 1); // index into months[]
   const [tooltip, setTooltip] = useState(null); // { key, x, y }
+  const [selectedKey, setSelectedKey] = useState(null);
   const tooltipRef = useRef(null);
 
   const { year, month } = months[viewMonth];
@@ -134,49 +141,96 @@ function AttendanceCalendar({ calendarMap }) {
           const data = calendarMap[key];
           const isToday = toDateKey(today) === key;
           const isFuture = date > today;
-          const isPast6m = date < sixMonthsAgo;
+          const isPast1y = date < oneYearAgo;
 
-          // Determine dominant status for colour
+          // Determine day status colour and short code
           let dotColor = null;
-          if (data) {
-            const statuses = data.map(r => r.status);
-            if (statuses.includes('present')) dotColor = STATUS_COLOR.present;
-            else if (statuses.includes('late')) dotColor = STATUS_COLOR.late;
-            else if (statuses.includes('excused')) dotColor = STATUS_COLOR.excused;
-            else dotColor = STATUS_COLOR.absent;
+          let statusTag = null;
+          if (data && data.length > 0) {
+            const statuses = [...new Set(data.map(r => r.status))];
+            if (statuses.length === 1) {
+              const st = statuses[0];
+              dotColor = STATUS_COLOR[st] || STATUS_COLOR['not-marked'];
+              statusTag = STATUS_SHORT[st] || '';
+            } else {
+              // Mixed statuses on the same day: highlight if any absent/late, show mixed tag
+              if (statuses.includes('absent')) dotColor = STATUS_COLOR.absent;
+              else if (statuses.includes('late')) dotColor = STATUS_COLOR.late;
+              else if (statuses.includes('excused')) dotColor = STATUS_COLOR.excused;
+              else dotColor = STATUS_COLOR.present;
+              statusTag = statuses.map(s => STATUS_SHORT[s] || '').join('/');
+            }
           }
+          const isSelected = selectedKey === key;
 
           return (
             <div
               key={key}
               onMouseEnter={data ? (e) => handleDayHover(e, date) : undefined}
               onMouseLeave={data ? handleDayLeave : undefined}
+              onClick={data ? () => setSelectedKey(prev => (prev === key ? null : key)) : undefined}
+              title={
+                data
+                  ? data.map(r => `${r.subjectName}: ${STATUS_LABEL[r.status] || r.status}`).join(' | ')
+                  : undefined
+              }
               style={{
                 borderRadius: 6,
                 padding: '4px 2px',
                 textAlign: 'center',
                 cursor: data ? 'pointer' : 'default',
-                background: isToday ? 'var(--clr-primary, #1a7fce)' : data ? dotColor + '22' : 'transparent',
-                border: isToday ? '2px solid var(--clr-primary, #1a7fce)' : data ? `1.5px solid ${dotColor}55` : '1.5px solid transparent',
-                opacity: isFuture || isPast6m ? 0.3 : 1,
+                background: data
+                  ? dotColor + '22'
+                  : isToday
+                  ? 'var(--clr-primary-light, #e8f4fd)'
+                  : 'transparent',
+                border: isSelected
+                  ? `2px solid ${dotColor || 'var(--clr-primary, #1a7fce)'}`
+                  : isToday
+                  ? '2px solid var(--clr-primary, #1a7fce)'
+                  : data
+                  ? `1.5px solid ${dotColor}66`
+                  : '1.5px solid transparent',
+                opacity: isFuture || isPast1y ? 0.3 : 1,
                 transition: 'transform 0.12s',
                 position: 'relative',
               }}
             >
               <span style={{
                 fontSize: '0.78rem',
-                fontWeight: isToday ? 700 : data ? 600 : 400,
-                color: isToday ? '#fff' : data ? dotColor : 'var(--clr-text-secondary)',
+                fontWeight: isToday ? 700 : data ? 700 : 400,
+                color: data ? dotColor : isToday ? 'var(--clr-primary, #1a7fce)' : 'var(--clr-text-secondary)',
                 lineHeight: 1.2,
+                display: 'block',
               }}>
                 {date.getDate()}
               </span>
               {data && (
-                <div style={{
-                  width: 5, height: 5, borderRadius: '50%',
-                  background: dotColor,
-                  margin: '2px auto 0',
-                }} />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, marginTop: 2 }}>
+                  {data.slice(0, 4).map((rec, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        width: 5,
+                        height: 5,
+                        borderRadius: '50%',
+                        background: STATUS_COLOR[rec.status] || STATUS_COLOR['not-marked'],
+                        display: 'inline-block',
+                      }}
+                    />
+                  ))}
+                  {statusTag && (
+                    <span style={{
+                      fontSize: '0.58rem',
+                      fontWeight: 700,
+                      color: dotColor,
+                      lineHeight: 1,
+                      marginLeft: 1,
+                    }}>
+                      {statusTag}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           );
@@ -215,6 +269,45 @@ function AttendanceCalendar({ calendarMap }) {
           ))}
         </div>,
         document.body
+      )}
+
+      {/* Selected day breakdown (click any marked date) */}
+      {selectedKey && calendarMap[selectedKey] && (
+        <div style={{
+          marginTop: 12,
+          padding: '10px 12px',
+          borderRadius: 8,
+          background: 'var(--clr-bg, #f8fafc)',
+          border: '1px solid var(--clr-border, #e2e8f0)',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--clr-text-primary)' }}>
+              📅 {selectedKey}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedKey(null)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--clr-text-muted)' }}
+            >
+              ✕
+            </button>
+          </div>
+          {calendarMap[selectedKey].map((r, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--clr-text-primary)' }}>{r.subjectName}</span>
+              <span style={{
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: 999,
+                background: STATUS_BG[r.status] || '#e2e8f0',
+                color: STATUS_COLOR[r.status] || '#475569',
+              }}>
+                {STATUS_LABEL[r.status] || r.status}
+              </span>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Legend */}
@@ -307,7 +400,7 @@ export default function AttendancePage() {
       <div className="page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 className="page-title">📅 My Attendance</h1>
-          <p className="page-subtitle">Subject-wise attendance for the last 6 months</p>
+          <p className="page-subtitle">Subject-wise attendance for the last 1 year</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           {['all', 'low'].map(f => (
@@ -377,8 +470,8 @@ export default function AttendancePage() {
           {summary.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state-icon">📅</div>
-              <p>No attendance records found for the last 6 months.</p>
-              <p style={{ fontSize: '0.82rem', color: 'var(--clr-text-muted)', marginTop: 4 }}>Records are retained for 6 months only.</p>
+              <p>No attendance records found for the last 1 year.</p>
+              <p style={{ fontSize: '0.82rem', color: 'var(--clr-text-muted)', marginTop: 4 }}>Records are retained for 1 year only.</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="empty-state">
@@ -437,13 +530,13 @@ export default function AttendancePage() {
           )}
         </div>
 
-        {/* 6-Month Hover Calendar */}
+        {/* 1-Year Hover Calendar */}
         <div className="card" style={{ width: '100%', maxWidth: '380px', margin: '0 auto' }}>
           <div className="card-header">
             <h3 className="card-title" style={{ fontSize: '0.9rem' }}>📅 Attendance Calendar</h3>
           </div>
           <p style={{ fontSize: '0.76rem', color: 'var(--clr-text-muted)', marginBottom: 12 }}>
-            Hover on any coloured date to see details
+            Hover or click any coloured date to see subject-wise status
           </p>
           <AttendanceCalendar calendarMap={calendarMap} />
         </div>
@@ -462,7 +555,7 @@ export default function AttendancePage() {
         <span style={{ fontSize: '1.1rem' }}>ℹ️</span>
         <div>
           <strong>Note:</strong> A minimum of <strong>75% attendance</strong> is required in each subject.
-          Attendance records are automatically retained for <strong>6 months</strong>.
+          Attendance records are automatically retained for <strong>1 year</strong>.
         </div>
       </div>
     </div>

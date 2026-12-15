@@ -25,11 +25,11 @@ const attendanceSchema = new mongoose.Schema({
         ref: "User",
         required: true
     },
-    // TTL field: MongoDB will automatically delete records 180 days after createdAt
+    // TTL field: MongoDB will automatically delete records 1 year (365 days) after createdAt
     createdAt: {
         type: Date,
         default: Date.now,
-        expires: 60 * 60 * 24 * 180  // 180 days in seconds
+        expires: 60 * 60 * 24 * 365  // 365 days (1 year) in seconds
     }
 });
 

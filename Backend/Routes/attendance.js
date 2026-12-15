@@ -14,11 +14,20 @@ function dayBounds(dateStr) {
     return { start, end };
 }
 
-// Helper: 6-months-ago date (earliest allowed date)
-function sixMonthsAgo() {
+// Helper: 1-year-ago date (earliest allowed date)
+function oneYearAgo() {
     const d = new Date();
-    d.setMonth(d.getMonth() - 6);
+    d.setFullYear(d.getFullYear() - 1);
     return d;
+}
+
+// Helper: format date in local YYYY-MM-DD so timezone offsets do not shift the calendar day
+function toLocalDateKey(d) {
+    const dt = new Date(d);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const day = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
 }
 
 // ================= MARK SINGLE ATTENDANCE =================
@@ -101,7 +110,7 @@ attendanceRouter.post("/mark-bulk", authUser, authorizeRoles("admin", "faculty")
 // Query params: ?month=5&year=2026
 attendanceRouter.get("/get", authUser, authorizeRoles("admin", "faculty"), asyncHandler(async (req, res) => {
     const { month, year } = req.query;
-    const cutoff = sixMonthsAgo();
+    const cutoff = oneYearAgo();
     let filter = { date: { $gte: cutoff } };
 
     if (month && year) {
@@ -131,7 +140,7 @@ attendanceRouter.get("/get", authUser, authorizeRoles("admin", "faculty"), async
 attendanceRouter.get("/class/:classId", authUser, authorizeRoles("admin", "faculty"), asyncHandler(async (req, res) => {
     const { classId } = req.params;
     const { date, subject, startDate, endDate } = req.query;
-    const cutoff = sixMonthsAgo();
+    const cutoff = oneYearAgo();
 
     // Fetch all students in this class
     const students = await User.find({ role: "student", classId }).select("_id name");
@@ -207,11 +216,11 @@ attendanceRouter.get("/by-date", authUser, authorizeRoles("admin", "faculty", "s
         return res.status(400).json({ message: "date query parameter is required (YYYY-MM-DD)" });
     }
 
-    const cutoff = sixMonthsAgo();
+    const cutoff = oneYearAgo();
     const { start, end } = dayBounds(date);
 
     if (start < cutoff) {
-        return res.status(400).json({ message: "Date is outside the 6-month retention window" });
+        return res.status(400).json({ message: "Date is outside the 1-year retention window" });
     }
 
     const filter = { date: { $gte: start, $lte: end } };
@@ -236,12 +245,12 @@ attendanceRouter.get("/by-date", authUser, authorizeRoles("admin", "faculty", "s
 }));
 
 // ================= GET CALENDAR SUMMARY (all roles) =================
-// Returns list of dates that have attendance records within last 6 months.
+// Returns list of dates that have attendance records within last 1 year.
 // Students: their own. Admin/faculty: can pass classId & subject.
 // Query params: ?classId=<id>&subject=<id>
 attendanceRouter.get("/calendar", authUser, authorizeRoles("admin", "faculty", "student"), asyncHandler(async (req, res) => {
     const { classId, subject } = req.query;
-    const cutoff = sixMonthsAgo();
+    const cutoff = oneYearAgo();
 
     const filter = { date: { $gte: cutoff } };
     if (subject) filter.subject = subject;
@@ -262,7 +271,7 @@ attendanceRouter.get("/calendar", authUser, authorizeRoles("admin", "faculty", "
     // For admin/faculty: group by date → { date, total, present, absent, late }
     const calendarMap = {};
     records.forEach(r => {
-        const key = new Date(r.date).toISOString().split("T")[0];
+        const key = toLocalDateKey(r.date);
         if (!calendarMap[key]) {
             calendarMap[key] = { date: key, total: 0, present: 0, absent: 0, late: 0, excused: 0, records: [] };
         }

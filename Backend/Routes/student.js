@@ -77,21 +77,21 @@ studentRouter.get("/dashboard", authUser, authorizeRoles("admin", "faculty", "st
 studentRouter.get("/attendance", authUser, authorizeRoles("student"), asyncHandler(async (req, res) => {
     const { month, year, subject } = req.query;
 
-    // Enforce 6-month retention window
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    // Enforce 1-year retention window
+    const oneYearAgo = new Date();
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-    const filter = { student: req.user._id, date: { $gte: sixMonthsAgo } };
+    const filter = { student: req.user._id, date: { $gte: oneYearAgo } };
     if (subject) filter.subject = subject;
 
     if (month && year) {
         const startDate = new Date(year, month - 1, 1);
         const endDate = new Date(year, month, 1);
-        filter.date = { $gte: startDate < sixMonthsAgo ? sixMonthsAgo : startDate, $lt: endDate };
+        filter.date = { $gte: startDate < oneYearAgo ? oneYearAgo : startDate, $lt: endDate };
     } else if (year) {
         const startDate = new Date(year, 0, 1);
         const endDate = new Date(Number(year) + 1, 0, 1);
-        filter.date = { $gte: startDate < sixMonthsAgo ? sixMonthsAgo : startDate, $lt: endDate };
+        filter.date = { $gte: startDate < oneYearAgo ? oneYearAgo : startDate, $lt: endDate };
     }
 
     const attendance = await Attendance.find(filter)
@@ -157,11 +157,17 @@ studentRouter.get("/attendance", authUser, authorizeRoles("student"), asyncHandl
         summary,
         consecutiveAbsenceWarnings,
         // Calendar data: one entry per record, for the hover-calendar widget
-        calendarData: attendance.map(r => ({
-            date: new Date(r.date).toISOString().split("T")[0],
-            status: r.status,
-            subjectName: r.subject?.name || "Unknown"
-        }))
+        calendarData: attendance.map(r => {
+            const dt = new Date(r.date);
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, "0");
+            const day = String(dt.getDate()).padStart(2, "0");
+            return {
+                date: `${y}-${m}-${day}`,
+                status: r.status,
+                subjectName: r.subject?.name || "Unknown"
+            };
+        })
     });
 }));
 

@@ -19,14 +19,14 @@ const STATUS_LABEL = {
   'not-marked': 'Not Marked',
 };
 
-// ─── 6-Month Hover Calendar (admin/faculty variant) ─────────────────────────
+// ─── 1-Year Hover Calendar (admin/faculty variant) ─────────────────────────
 function AdminCalendar({ calendarMap, onDateClick }) {
   const today = new Date();
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+  const oneYearAgo = new Date();
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
   const months = [];
-  for (let i = 5; i >= 0; i--) {
+  for (let i = 11; i >= 0; i--) {
     const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
     months.push({ year: d.getFullYear(), month: d.getMonth() });
   }
@@ -110,7 +110,7 @@ function AdminCalendar({ calendarMap, onDateClick }) {
           const data = calendarMap[key];
           const isToday = toKey(today) === key;
           const isFuture = date > today;
-          const isPast = date < sixMonthsAgo;
+          const isPast = date < oneYearAgo;
 
           // Determine colour — use attendance rate
           let dotColor = null;

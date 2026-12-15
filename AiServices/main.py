@@ -1,5 +1,6 @@
+import json
 import os
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +33,7 @@ class ChatRequest(BaseModel):
     history: List[ChatMessage] = Field(default_factory=list)
     user_role: Optional[str] = None
     user_name: Optional[str] = None
+    context: Optional[Dict[str, Any]] = None
 
 
 def get_chat_model() -> ChatGoogleGenerativeAI:
@@ -61,13 +63,23 @@ def chat_endpoint(payload: ChatRequest):
 
     role_context = f" The user's role in the school portal is {payload.user_role}." if payload.user_role else ""
     name_context = f" Their name is {payload.user_name}." if payload.user_name else ""
+    data_context = (
+        "\n\nPermitted School Data for this user (JSON):\n"
+        f"{json.dumps(payload.context, ensure_ascii=False)}"
+        if payload.context
+        else ""
+    )
 
     messages = [
         (
             "system",
             "You are the SMCS School Portal AI Assistant. "
-            "Be helpful, concise, and explain things in simple words."
-            f"{role_context}{name_context}",
+            "Be helpful, concise, and explain things in simple words. "
+            "Use ONLY the permitted school data provided below to answer questions about marks, attendance, "
+            "classes, subjects, notices, holidays, or school users. "
+            "Never make up records or reveal data not present in the permitted context; if the user asks for "
+            "information outside their permitted data, politely let them know you don't have access to it."
+            f"{role_context}{name_context}{data_context}",
         )
     ]
 
